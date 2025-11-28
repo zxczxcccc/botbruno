@@ -1,23 +1,20 @@
 {
-  "name": "filtro",
+  "name": "whatsapp-simple-bot",
   "version": "1.0.0",
   "main": "chatbot.js",
   "scripts": {
-    "start": "node chatbot.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node chatbot.js"
   },
-  "keywords": [],
+  "keywords": [
+    "whatsapp",
+    "bot"
+  ],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Bot simples para enviar mensagens no WhatsApp",
   "dependencies": {
     "@wppconnect-team/wppconnect": "^1.37.6",
-    "axios": "^1.13.2",
-    "form-data": "^4.0.5",
-    "imgur": "^2.5.0",
-    "jimp": "^0.22.12",
-    "jsqr": "^1.4.0",
-    "puppeteer": "^24.16.0",
-    "qrcode": "^1.5.4"
+    "csv-parse": "^5.4.1",
+    "prompt-sync": "^4.2.0"
   }
 }
