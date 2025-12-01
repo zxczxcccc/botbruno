@@ -57,6 +57,19 @@ async function sendMessage(client, phone, message) {
   }
 }
 
+// Listar todas as funções e propriedades do cliente (para debug)
+function listarFuncoesDisponíveis(client) {
+  console.log('\n📋 FUNÇÕES DISPONÍVEIS NO CLIENTE:\n');
+  const funcoes = Object.getOwnPropertyNames(Object.getPrototypeOf(client))
+    .filter(name => typeof client[name] === 'function')
+    .sort();
+  
+  funcoes.forEach((func, index) => {
+    console.log(`  ${index + 1}. ${func}`);
+  });
+  console.log(`\n✅ Total: ${funcoes.length} funções\n`);
+}
+
 const contactsPath = path.join(__dirname, 'contatos.csv');
 const contatos = readContactsCSV(contactsPath);
 
@@ -97,6 +110,46 @@ wppconnect.create({
   
   // Aguardar um pouco mais para o WhatsApp WEB carregar completamente
   await delay(5000);
+  
+  // ✅ VALIDAÇÃO DE FUNÇÕES - Verificar se todas as funções necessárias existem
+  console.log('🔍 Verificando disponibilidade das funções...\n');
+  
+  const funcoes = {
+    'sendText': typeof client.sendText === 'function',
+    'sendMessage': typeof client.sendMessage === 'function',
+    'getChats': typeof client.getChats === 'function',
+    'getChatById': typeof client.getChatById === 'function'
+  };
+  
+  let funcoesFaltando = [];
+  
+  for (const [nome, existe] of Object.entries(funcoes)) {
+    if (existe) {
+      console.log(`✅ Função ${nome} encontrada`);
+    } else {
+      console.log(`❌ Função ${nome} NÃO ENCONTRADA`);
+      funcoesFaltando.push(nome);
+    }
+  }
+  
+  // Se alguma função crítica não foi encontrada, parar
+  if (funcoes['sendText'] === false && funcoes['sendMessage'] === false) {
+    console.log('\n❌ ERRO CRÍTICO: Nenhum método de envio foi encontrado!');
+    console.log('❌ sendText e sendMessage não existem no cliente');
+    console.log('💡 Possível solução: Reconecte o QR code ou verifique a versão do wppconnect\n');
+    await client.close();
+    process.exit(1);
+  }
+  
+  if (funcoesFaltando.length > 0) {
+    console.log(`\n⚠️  AVISO: ${funcoesFaltando.length} função(ões) não encontrada(s): ${funcoesFaltando.join(', ')}`);
+    console.log('⚠️  O bot pode não funcionar corretamente\n');
+  } else {
+    console.log('\n✅ Todas as funções necessárias estão disponíveis!\n');
+  }
+  
+  // Mostrar todas as funções disponíveis para debug
+  listarFuncoesDisponíveis(client);
   
   let enviados = 0;
   let falhas = 0;
