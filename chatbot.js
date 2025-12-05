@@ -1,4 +1,4 @@
-// WhatsApp Bot Simples
+// WhatsApp Bot 
 const wppconnect = require('@wppconnect-team/wppconnect');
 const path = require('path');
 const fs = require('fs');
@@ -17,7 +17,19 @@ function randomDelay() {
 
 function normalizePhone(phone) {
   if (!phone) return '';
-  return String(phone).replace(/\D/g, '');
+  // Remove tudo que não é número
+  let cleaned = String(phone).replace(/\D/g, '');
+  
+  // Se tiver dígitos duplicados (ex: 5551992007289 → 555192007289)
+  // Brasil: +55 + 2 dígitos de área + 8-9 dígitos de número = 11-12 dígitos
+  // Se tiver mais de 13, remover o primeiro dígito duplicado
+  if (cleaned.length > 13 && cleaned.startsWith('555')) {
+    // Provável: 555 + 11 dígitos = 14 total
+    // Corrigir para: 55 + 11 dígitos = 13 total
+    cleaned = cleaned.substring(2);
+  }
+  
+  return cleaned;
 }
 
 function readContactsCSV(filePath) {
@@ -35,9 +47,12 @@ function readContactsCSV(filePath) {
         name: row['Full Name'] || row['Firstname'] || '',
         phone: normalizePhone(row['Phone Number'] || '')
       }))
-      .filter(c => c.phone && c.phone.length >= 10);
+      .filter(c => c.phone && (c.phone.length === 11 || c.phone.length === 12 || c.phone.length === 13));
     
     console.log(`✅ ${contatos.length} contatos carregados do CSV`);
+    if (contatos.length < records.length) {
+      console.log(`⚠️  ${records.length - contatos.length} contatos descartados (números inválidos)`);
+    }
     return contatos;
   } catch (error) {
     console.error('❌ Erro ao ler CSV:', error.message);
@@ -84,7 +99,12 @@ console.log('║     ⚡ WHATSAPP BOT - ENVIO EM MASSA ⚡      ║');
 console.log('╚═══════════════════════════════════════════════╝\n');
 console.log(`📋 Total de contatos encontrados: ${contatos.length}\n`);
 
-let mensagem = prompt('📝 DIGITE SUA MENSAGEM AQUI: ');
+// Para teste, usar mensagem automática se existir variável de ambiente
+let mensagem = process.env.MENSAGEM || null;
+
+if (!mensagem) {
+  mensagem = prompt('📝 DIGITE SUA MENSAGEM AQUI: ');
+}
 
 // Validar se a mensagem não está vazia
 while (!mensagem || mensagem.trim() === '') {
@@ -95,6 +115,12 @@ while (!mensagem || mensagem.trim() === '') {
 console.log(`\n✅ Mensagem definida: "${mensagem}"`);
 console.log(`\n🚀 Iniciando envio para ${contatos.length} contatos...\n`);
 
+// Verificar se já existe sessão pareada
+const sessionPath = path.join(__dirname, 'tokens', 'disparador-auth-1763611693383');
+const sessionExists = fs.existsSync(sessionPath);
+
+console.log(`📱 Verificando sessão pareada: ${sessionExists ? '✅ Encontrada' : '❌ Não encontrada'}\n`);
+
 wppconnect.create({
   session: 'disparador',
   headless: false,
@@ -102,6 +128,8 @@ wppconnect.create({
   waitForLogin: false,
   logQR: true,
   disableWelcome: false,
+  tokenStore: 'file',
+  folderNameToken: './tokens',
   puppeteerOptions: {
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
   }
